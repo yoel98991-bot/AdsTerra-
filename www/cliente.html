@@ -231,14 +231,46 @@
       margin-top: 4px; text-transform: uppercase; letter-spacing: 0.3px;
     }
     .gps-badge.off { color: #FF3B30; background: rgba(255, 59, 48, 0.12); }
+    .gps-badge.manual { color: #D97706; background: rgba(245, 158, 11, 0.14); cursor: pointer; }
     .gps-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .btn-ghost-gate {
+      width: 100%; padding: 13px; margin-top: 10px;
+      background: #F2F2F7; color: var(--text-main);
+      border: none; border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .btn-ghost-gate:active { opacity: 0.8; }
+    #gps-manual-box { display: none; margin-top: 14px; text-align: left; }
+    #gps-manual-box.visible { display: block; animation: fadeSlideUp 0.25s ease; }
+    .btn-outline-danger {
+      width: 100%; padding: 15px; margin-top: 12px;
+      background: transparent; color: #FF3B30;
+      border: 1.5px solid rgba(255, 59, 48, 0.35); border-radius: var(--radius-md);
+      font-size: 16px; font-weight: 600; cursor: pointer;
+    }
+    .btn-outline-danger:active { background: rgba(255, 59, 48, 0.08); }
+    .btn-text-link {
+      background: transparent; border: none; color: var(--tint);
+      font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 12px; margin-top: 10px;
+    }
+    .center-modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      z-index: 10001; display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .center-modal-overlay.visible { display: flex; animation: fadeIn 0.2s ease; }
+    .center-modal-card {
+      background: white; width: 100%; max-width: 360px; border-radius: 22px;
+      padding: 24px; box-shadow: 0 24px 48px rgba(0,0,0,0.2); text-align: center;
+      max-height: 82vh; overflow-y: auto;
+    }
   </style>
 </head>
 <body>
 
-  <div id="toast"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> <span id="toast-msg">Mensaje</span></div>
+  <div id="toast"><svg id="toast-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> <span id="toast-msg">Mensaje</span></div>
 
-  <!-- ========== GPS GATE OBLIGATORIO ========== -->
+  <!-- ========== GPS GATE (CON OPCIÓN MANUAL PARA PLAY STORE) ========== -->
   <div id="gps-gate" class="gps-gate">
     <div class="gps-gate-card">
       <div class="gps-gate-icon">
@@ -247,19 +279,24 @@
           <circle cx="12" cy="10" r="3"></circle>
         </svg>
       </div>
-      <h2>Activa tu ubicación</h2>
-      <p class="gps-gate-desc">Para realizar pedidos necesitamos conocer tu ubicación exacta. Es <strong>obligatorio</strong> para que el repartidor pueda llegar hasta ti.</p>
+      <h2>Tu ubicación de entrega</h2>
+      <p class="gps-gate-desc">Para llegar más rápido recomendamos activar tu GPS exacto, o puedes escribir tu dirección manualmente.</p>
       <button id="btn-gps-gate" onclick="activarGPSGate()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="3 11 22 2 13 21 11 13 3 11"/>
         </svg>
-        <span id="btn-gps-gate-text">Activar Ubicación</span>
+        <span id="btn-gps-gate-text">Activar Ubicación GPS</span>
       </button>
+      <button type="button" id="btn-gps-manual" class="btn-ghost-gate" onclick="toggleManualAddressGate()">Ingresar dirección manualmente</button>
+      <div id="gps-manual-box">
+        <input type="text" id="gps-manual-input" class="auth-input" style="background:#F2F2F7; margin-bottom:10px;" placeholder="Ej: Av. Principal #123, Barrio Centro">
+        <button type="button" class="btn-primary" style="padding:14px;" onclick="guardarDireccionManualGate()">Guardar dirección y continuar</button>
+      </div>
       <p class="gps-gate-hint">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
         </svg>
-        Debes permitir el acceso al GPS cuando el sistema lo solicite
+        Tu ubicación solo se utiliza para entregar tus pedidos
       </p>
     </div>
   </div>
@@ -275,6 +312,9 @@
         <input type="text" id="auth-address" class="auth-input" placeholder="Dirección de entrega">
       </div>
       <button class="btn-primary" id="btn-auth" onclick="procesarAcceso()">Continuar</button>
+      <p style="margin-top: 16px; font-size: 12px; color: var(--text-muted); line-height: 1.4;">
+        Al continuar aceptas nuestra <button type="button" class="btn-text-link" style="margin:0; padding:0; font-size:12px; text-decoration:underline;" onclick="abrirPrivacidad()">Política de Privacidad</button>.
+      </p>
     </div>
   </div>
 
@@ -382,7 +422,7 @@
 
         <div class="checkout-bar" id="checkout-bar">
           <div><div style="font-size:12px; font-weight:500; color:var(--text-muted);">Total estimado</div><div id="total-pago" style="font-size:22px; font-weight:700; color:var(--text-main);">Bs 8.50</div></div>
-          <button class="btn-primary" style="width: auto; padding: 14px 28px; margin: 0; box-shadow: 0 4px 12px rgba(14,165,233,0.3);" onclick="enviarPedido()">Confirmar</button>
+          <button id="btn-confirmar-pedido" class="btn-primary" style="width: auto; padding: 14px 28px; margin: 0; box-shadow: 0 4px 12px rgba(14,165,233,0.3);" onclick="enviarPedido()">Confirmar</button>
         </div>
       </div>
     </div>
@@ -424,7 +464,11 @@
       </div>
       <button class="btn-primary btn-secondary" onclick="actualizarPerfil()">Guardar Cambios</button>
       <button class="btn-primary btn-destructive" onclick="cerrarSesion()">Cerrar Sesión</button>
-      <div style="text-align: center; margin-top: 40px; font-size: 12px; color: var(--text-muted);">Agua Light v2.0<br>Desarrollado para iOS y Android</div>
+      <button class="btn-outline-danger" id="btn-eliminar-cuenta" onclick="solicitarEliminarCuenta()">Eliminar mi cuenta</button>
+      <div style="text-align: center; margin-top: 24px; font-size: 12px; color: var(--text-muted);">
+        <button type="button" class="btn-text-link" onclick="abrirPrivacidad()">Política de Privacidad</button><br>
+        Agua Light v2.1<br>Desarrollado para iOS y Android
+      </div>
     </div>
 
     <div class="tab-bar">
@@ -459,7 +503,35 @@
 
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@capacitor/push-notifications@6/dist/capacitor-push-notifications.js"></script>
+  <!-- ========== MODAL DE CONFIRMACIÓN NATIVO ========== -->
+  <div id="modal-confirmacion" class="center-modal-overlay">
+    <div class="center-modal-card">
+      <h3 id="confirm-titulo" style="font-size: 20px; font-weight: 700; margin-bottom: 10px;">Confirmar</h3>
+      <p id="confirm-mensaje" style="font-size: 15px; color: var(--text-muted); line-height: 1.5; margin-bottom: 22px;"></p>
+      <button id="confirm-btn-ok" class="btn-primary" style="margin-bottom: 10px;">Confirmar</button>
+      <button type="button" class="btn-primary btn-secondary" style="margin-top: 0;" onclick="cerrarConfirmacion()">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- ========== MODAL DE POLÍTICA DE PRIVACIDAD ========== -->
+  <div id="modal-privacidad" class="center-modal-overlay">
+    <div class="center-modal-card" style="text-align: left;">
+      <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 12px;">Política de Privacidad</h3>
+      <p style="font-size: 14px; color: var(--text-muted); line-height: 1.55; margin-bottom: 12px;">
+        <strong>Agua Light</strong> recopila únicamente los datos necesarios para gestionar tus pedidos y entregas a domicilio:
+      </p>
+      <ul style="font-size: 13px; color: var(--text-muted); line-height: 1.55; padding-left: 18px; margin-bottom: 14px;">
+        <li><strong>Nombre y teléfono:</strong> para identificarte y coordinar la entrega.</li>
+        <li><strong>Dirección y ubicación GPS (opcional):</strong> para que el repartidor llegue a tu domicilio y mostrarte el seguimiento en tiempo real.</li>
+        <li><strong>Fecha de cumpleaños (opcional):</strong> para otorgar beneficios del Club Agua Light.</li>
+        <li><strong>Token de notificaciones:</strong> para avisarte cuando tu pedido esté en camino.</li>
+      </ul>
+      <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 18px;">
+        No vendemos ni compartimos tus datos con terceros con fines publicitarios. Puedes eliminar tu cuenta en cualquier momento desde la pestaña <strong>Perfil &gt; Eliminar mi cuenta</strong>.
+      </p>
+      <button type="button" class="btn-primary" onclick="cerrarPrivacidad()">Entendido</button>
+    </div>
+  </div>
 
   <script>
     // CREDENCIALES SUPABASE
@@ -489,118 +561,210 @@
       });
     }
 
-    // ============ GPS GATE: VERIFICACIÓN Y BLOQUEO ============
-    function verificarGPSGate() {
-      const tieneGPS = !!(usuarioActual?.direccion && usuarioActual.direccion.includes('| GPS:'));
-      gpsActivado = tieneGPS;
-      gpsGateActivo = !tieneGPS;
-      const gate = document.getElementById('gps-gate');
-      const badge = document.getElementById('gps-badge');
+    // ============ GEOLOCALIZACIÓN NATIVA + GATE PLAY STORE ============
+    async function obtenerCoordsNativas() {
+      const opcionesGPS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
+      if (typeof Capacitor !== 'undefined' && Capacitor.Plugins && Capacitor.Plugins.Geolocation) {
+        const Geolocation = Capacitor.Plugins.Geolocation;
+        let perm = await Geolocation.checkPermissions();
+        if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
+          perm = await Geolocation.requestPermissions({ permissions: ['location'] });
+        }
+        if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
+          const err = new Error('Permiso de ubicación denegado');
+          err.code = 1;
+          throw err;
+        }
+        return await Geolocation.getCurrentPosition(opcionesGPS);
+      }
+      if (!navigator.geolocation) {
+        throw new Error('Tu dispositivo no soporta GPS');
+      }
+      return await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, opcionesGPS);
+      });
+    }
 
-      if (!tieneGPS) {
+    async function traducirDireccionGPS(lat, lng) {
+      let direccionTraducida = "Ubicación exacta detectada";
+      try {
+        const urlAPI = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
+        const res = await fetch(urlAPI);
+        const data = await res.json();
+        if (data && data.address) {
+          const calle = data.address.road || data.address.pedestrian || '';
+          const numero = data.address.house_number || '';
+          const barrio = data.address.suburb || data.address.neighbourhood || '';
+          const partes = [];
+          if (calle) partes.push(numero ? `${calle} #${numero}` : calle);
+          if (barrio) partes.push(barrio);
+          if (partes.length > 0) direccionTraducida = partes.join(', ');
+          else if (data.display_name) direccionTraducida = data.display_name.split(',').slice(0, 3).join(',');
+        }
+      } catch (e) { console.log("Reverse geocode falló:", e); }
+      return `${direccionTraducida} | GPS: ${lat.toFixed(5)},${lng.toFixed(5)}`;
+    }
+
+    function actualizarEstadoBadgeGPS() {
+      const dir = usuarioActual?.direccion || '';
+      const tieneGPS = dir.includes('| GPS:');
+      const tieneManual = dir.trim().length >= 5 && dir !== 'Sin dirección asignada.';
+      const badge = document.getElementById('gps-badge');
+      const mainBtn = document.getElementById('btn-gps');
+
+      gpsActivado = tieneGPS;
+      gpsGateActivo = !tieneGPS && !tieneManual;
+
+      if (badge) {
+        if (tieneGPS) {
+          badge.className = 'gps-badge';
+          badge.innerHTML = '<span class="gps-badge-dot"></span> Ubicación activa';
+          badge.style.display = 'inline-flex';
+          badge.onclick = null;
+        } else if (tieneManual) {
+          badge.className = 'gps-badge manual';
+          badge.innerHTML = '<span class="gps-badge-dot"></span> Dirección manual (activar GPS)';
+          badge.style.display = 'inline-flex';
+          badge.onclick = abrirGateOpciones;
+        } else {
+          badge.style.display = 'none';
+          badge.onclick = null;
+        }
+      }
+
+      if (mainBtn) {
+        if (tieneGPS) {
+          mainBtn.innerHTML = "✅ Ubicación Exacta Guardada";
+          mainBtn.style.background = "#DCFCE7";
+          mainBtn.style.color = "#16A34A";
+        } else {
+          mainBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align: middle; margin-right: 6px;"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg> Compartir GPS exacto';
+          mainBtn.style.background = "#E5E5EA";
+          mainBtn.style.color = "var(--tint)";
+        }
+      }
+    }
+
+    function verificarGPSGate() {
+      actualizarEstadoBadgeGPS();
+      const gate = document.getElementById('gps-gate');
+      if (gpsGateActivo) {
         gate.classList.add('visible');
         document.body.style.overflow = 'hidden';
-        if (badge) badge.style.display = 'none';
       } else {
         gate.classList.remove('visible');
         document.body.style.overflow = '';
-        if (badge) badge.style.display = 'inline-flex';
       }
+    }
+
+    function abrirGateOpciones() {
+      const box = document.getElementById('gps-manual-box');
+      const inp = document.getElementById('gps-manual-input');
+      if (box) box.classList.remove('visible');
+      if (inp && usuarioActual?.direccion && !usuarioActual.direccion.includes('| GPS:')) {
+        inp.value = usuarioActual.direccion;
+      }
+      document.getElementById('gps-gate').classList.add('visible');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function toggleManualAddressGate() {
+      const box = document.getElementById('gps-manual-box');
+      const inp = document.getElementById('gps-manual-input');
+      box.classList.toggle('visible');
+      if (box.classList.contains('visible')) {
+        if (usuarioActual?.direccion && !usuarioActual.direccion.includes('| GPS:')) {
+          inp.value = usuarioActual.direccion;
+        }
+        inp.focus();
+      }
+    }
+
+    async function guardarDireccionManualGate() {
+      const dir = document.getElementById('gps-manual-input').value.trim();
+      if (dir.length < 5) {
+        return showToast("Ingresa una dirección válida (mín. 5 caracteres)", true);
+      }
+      try {
+        await db.from('clientes').update({ direccion: dir }).eq('id', usuarioActual.id);
+      } catch (e) { console.log("No se pudo guardar dirección en DB:", e); }
+
+      usuarioActual.direccion = dir;
+      guardarLocal(usuarioActual);
+      document.getElementById('resumen-direccion').innerText = dir;
+      document.getElementById('perfil-direccion').value = dir;
+      verificarGPSGate();
+      showToast("Dirección guardada");
     }
 
     // Guard: se llama antes de cualquier acción crítica (pedidos, premios)
     function requiereGPS() {
-      if (gpsActivado) return false;
-      document.getElementById('gps-gate').classList.add('visible');
-      gpsGateActivo = true;
-      showToast("Activa tu ubicación para continuar", true);
+      const dir = (usuarioActual?.direccion || '').trim();
+      const tieneDireccionValida = dir.includes('| GPS:') || (dir.length >= 5 && dir !== 'Sin dirección asignada.');
+      if (tieneDireccionValida) return false;
+      abrirGateOpciones();
+      showToast("Indica tu ubicación o dirección para continuar", true);
       return true;
     }
 
     // Acción del botón del gate
     async function activarGPSGate() {
-      if (!navigator.geolocation) {
-        showToast("Tu dispositivo no soporta GPS", true);
-        return;
-      }
-      
       const btn = document.getElementById('btn-gps-gate');
       const txt = document.getElementById('btn-gps-gate-text');
       btn.disabled = true;
       txt.innerText = "Obteniendo ubicación...";
-      
-      const opcionesGPS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
 
-      navigator.geolocation.getCurrentPosition(async (pos) => {
+      try {
+        const pos = await obtenerCoordsNativas();
         const lat = pos.coords.latitude, lng = pos.coords.longitude;
         coordsGPS = `${lat.toFixed(5)},${lng.toFixed(5)}`;
-        
-        let direccionTraducida = "Ubicación exacta detectada";
-        try {
-          const urlAPI = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
-          const res = await fetch(urlAPI);
-          const data = await res.json();
-          
-          if (data && data.address) {
-            const calle = data.address.road || data.address.pedestrian || '';
-            const numero = data.address.house_number || '';
-            const barrio = data.address.suburb || data.address.neighbourhood || '';
-            let partes = [];
-            if (calle) partes.push(numero ? `${calle} #${numero}` : calle);
-            if (barrio) partes.push(barrio);
-            if (partes.length > 0) direccionTraducida = partes.join(', ');
-            else if (data.display_name) direccionTraducida = data.display_name.split(',').slice(0, 3).join(',');
-          }
-        } catch (e) { console.log("Reverse geocode falló:", e); }
+        const direccionFinal = await traducirDireccionGPS(lat, lng);
 
-        const direccionFinal = `${direccionTraducida} | GPS: ${coordsGPS}`;
-        
         try {
           await db.from('clientes').update({ direccion: direccionFinal }).eq('id', usuarioActual.id);
         } catch (e) { console.log("No se pudo guardar en DB (offline?)", e); }
-        
+
         usuarioActual.direccion = direccionFinal;
         guardarLocal(usuarioActual);
-
         document.getElementById('resumen-direccion').innerText = direccionFinal;
         document.getElementById('perfil-direccion').value = direccionFinal;
-
-        // Refrescar botón interno de la pantalla principal
-        const mainBtn = document.getElementById('btn-gps');
-        if (mainBtn) {
-          mainBtn.innerHTML = "✅ Ubicación Exacta Guardada";
-          mainBtn.style.background = "#DCFCE7";
-          mainBtn.style.color = "#16A34A";
-        }
-
-        // Cerrar el gate
-        gpsActivado = true;
-        gpsGateActivo = false;
-        document.getElementById('gps-gate').classList.remove('visible');
-        document.body.style.overflow = '';
-        const badge = document.getElementById('gps-badge');
-        if (badge) badge.style.display = 'inline-flex';
-
-        btn.disabled = false;
-        txt.innerText = "Activar Ubicación";
+        verificarGPSGate();
         showToast("¡Ubicación activada!");
-      }, (err) => {
-        btn.disabled = false;
-        txt.innerText = "Activar Ubicación";
-        let msg = "Debes permitir el acceso al GPS";
-        if (err && err.code === 1) msg = "Permiso denegado. Actívalo en Ajustes.";
-        else if (err && err.code === 2) msg = "No se pudo obtener la ubicación.";
-        else if (err && err.code === 3) msg = "Tiempo de espera agotado. Intenta de nuevo.";
+      } catch (err) {
+        let msg = "No se pudo obtener el GPS. Puedes ingresar tu dirección manualmente.";
+        if (err && (err.code === 1 || /denied|permission/i.test(err.message || ''))) {
+          msg = "Permiso denegado. Actívalo en Ajustes o ingresa tu dirección manualmente.";
+        } else if (err && err.code === 3) {
+          msg = "Tiempo de espera agotado. Intenta de nuevo o usa dirección manual.";
+        }
         showToast(msg, true);
-      }, opcionesGPS);
+      } finally {
+        btn.disabled = false;
+        txt.innerText = "Activar Ubicación GPS";
+      }
     }
     // ============ FIN GPS GATE ============
 
     async function checkAuth() {
       const id = localStorage.getItem('aguabol_id');
-      if (id) {
-        const { data: user } = await db.from('clientes').select('*').eq('id', id).single();
-        if (user) { usuarioActual = user; iniciarApp(); return; }
+      if (!id) return;
+      try {
+        const { data: user, error } = await db.from('clientes').select('*').eq('id', id).single();
+        if (error) throw error;
+        if (user) { usuarioActual = user; guardarLocal(user); iniciarApp(); }
+      } catch (e) {
+        const nom = localStorage.getItem('aguabol_nombre');
+        if (nom) {
+          usuarioActual = {
+            id,
+            nombre: nom,
+            telefono: localStorage.getItem('aguabol_telefono') || '',
+            direccion: localStorage.getItem('aguabol_direccion') || '',
+            cumpleanos: localStorage.getItem('aguabol_cumple') || ''
+          };
+          iniciarApp();
+          showToast("Sin conexión. Mostrando datos guardados.", true);
+        }
       }
     }
 
@@ -683,8 +847,10 @@
     }
 
     async function cargarPrecios() {
-      const { data } = await db.from('configuracion').select('*').eq('id', 1).single();
-      if (data) { pMin = data.precio_mineral; pSab = data.precio_saborizada; }
+      try {
+        const { data } = await db.from('configuracion').select('*').eq('id', 1).single();
+        if (data) { pMin = data.precio_mineral; pSab = data.precio_saborizada; }
+      } catch (e) { console.log("Error cargando precios:", e); }
       document.getElementById('p-min').innerText = `Bs ${pMin.toFixed(2)}`;
       document.getElementById('p-sab').innerText = `Bs ${pSab.toFixed(2)}`;
       calcularTotal();
@@ -861,62 +1027,36 @@
 
     // Botón interno de la pantalla principal (funciona igual que el del gate)
     async function obtenerGPS() {
-      if (requiereGPS() && !gpsActivado) {
-        // El gate ya está visible, no hacemos nada más
-        return;
-      }
-      if (!navigator.geolocation) return showToast("Tu dispositivo no soporta GPS", true);
-      
-      const btn = document.getElementById('btn-gps'); 
+      const btn = document.getElementById('btn-gps');
       btn.innerHTML = "⏳ Conectando con satélites...";
       btn.style.pointerEvents = "none";
-      
-      const opcionesGPS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
 
-      navigator.geolocation.getCurrentPosition(async (pos) => {
+      try {
+        const pos = await obtenerCoordsNativas();
         const lat = pos.coords.latitude, lng = pos.coords.longitude;
         coordsGPS = `${lat.toFixed(5)},${lng.toFixed(5)}`;
-        
+        const direccionFinal = await traducirDireccionGPS(lat, lng);
+
         try {
-          const urlAPI = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
-          const res = await fetch(urlAPI);
-          const data = await res.json();
-          
-          let direccionTraducida = "Ubicación exacta detectada";
-          if (data && data.address) {
-            const calle = data.address.road || data.address.pedestrian || '';
-            const numero = data.address.house_number || '';
-            const barrio = data.address.suburb || data.address.neighbourhood || '';
-            let partes = [];
-            if (calle) partes.push(numero ? `${calle} #${numero}` : calle);
-            if (barrio) partes.push(barrio);
-            if (partes.length > 0) direccionTraducida = partes.join(', ');
-            else if (data.display_name) direccionTraducida = data.display_name.split(',').slice(0, 3).join(',');
-          }
-          
-          const direccionFinal = `${direccionTraducida} | GPS: ${coordsGPS}`;
           await db.from('clientes').update({ direccion: direccionFinal }).eq('id', usuarioActual.id);
-          usuarioActual.direccion = direccionFinal;
-          guardarLocal(usuarioActual);
-          document.getElementById('resumen-direccion').innerText = direccionFinal;
-          document.getElementById('perfil-direccion').value = direccionFinal;
-          btn.innerHTML = "✅ Ubicación Exacta Guardada"; 
-          btn.style.background = "#DCFCE7"; btn.style.color = "#16A34A";
-          showToast("Ubicación con precisión de calle guardada");
-        } catch (error) {
-          const fallbackDir = `Mi Ubicación | GPS: ${coordsGPS}`;
-          await db.from('clientes').update({ direccion: fallbackDir }).eq('id', usuarioActual.id);
-          usuarioActual.direccion = fallbackDir; guardarLocal(usuarioActual);
-          document.getElementById('resumen-direccion').innerText = fallbackDir;
-          btn.innerHTML = "✅ Coordenadas Guardadas"; 
-        } finally {
-          btn.style.pointerEvents = "auto";
+        } catch (e) { console.log("No se pudo guardar en DB (offline?)", e); }
+
+        usuarioActual.direccion = direccionFinal;
+        guardarLocal(usuarioActual);
+        document.getElementById('resumen-direccion').innerText = direccionFinal;
+        document.getElementById('perfil-direccion').value = direccionFinal;
+        verificarGPSGate();
+        showToast("Ubicación con precisión de calle guardada");
+      } catch (err) {
+        btn.innerHTML = "⚠️ Fallo al leer GPS";
+        let msg = "Error: Revisa que tu GPS esté encendido";
+        if (err && (err.code === 1 || /denied|permission/i.test(err.message || ''))) {
+          msg = "Permiso denegado. Actívalo en Ajustes.";
         }
-      }, (err) => { 
-        btn.innerHTML = "⚠️ Fallo al leer GPS"; 
+        showToast(msg, true);
+      } finally {
         btn.style.pointerEvents = "auto";
-        showToast("Error: Revisa que tu GPS esté encendido", true);
-      }, opcionesGPS);
+      }
     }
 
     // ============================================================
@@ -981,8 +1121,10 @@
     }
     // ============================================================
    
+    let enviandoPedido = false;
+
     async function enviarPedido() {
-      // === BLOQUEO: Sin GPS no se puede pedir ===
+      if (enviandoPedido) return;
       if (requiereGPS()) return;
 
       const m = parseInt(document.getElementById('qty-min').innerText);
@@ -991,17 +1133,21 @@
       
       const totalPedido = (m * pMin) + (s * pSab);
       const saboresParaWa = [...listaSaboresSeleccionados];
-      
-      const { error } = await db.from('pedidos').insert({ 
-        id: generarUUID(), 
-        cliente_id: usuarioActual.id, 
-        items: { mineral: m, saborizada: s, detalles_sabores: listaSaboresSeleccionados }, 
-        monto_total: totalPedido, 
-        estado: 'pendiente' 
-      });
-      
-      if (!error) { 
-        // 📲 Abrir WhatsApp del admin con el resumen del pedido
+      const btn = document.getElementById('btn-confirmar-pedido');
+
+      enviandoPedido = true;
+      if (btn) { btn.disabled = true; btn.innerText = "Enviando..."; }
+
+      try {
+        const { error } = await db.from('pedidos').insert({ 
+          id: generarUUID(), 
+          cliente_id: usuarioActual.id, 
+          items: { mineral: m, saborizada: s, detalles_sabores: listaSaboresSeleccionados }, 
+          monto_total: totalPedido, 
+          estado: 'pendiente' 
+        });
+        if (error) throw error;
+
         enviarWhatsAppAdmin({
           mineral: m,
           saborizada: s,
@@ -1017,6 +1163,12 @@
         actualizarListaSaboresUI();
         calcularTotal(); 
         chequearPedidoActivo(); 
+      } catch (err) {
+        console.error("Error enviando pedido:", err);
+        showToast("No se pudo enviar el pedido. Revisa tu conexión.", true);
+      } finally {
+        enviandoPedido = false;
+        if (btn) { btn.disabled = false; btn.innerText = "Confirmar"; }
       }
     }
 
@@ -1084,8 +1236,7 @@
       }
       
       const cont = document.getElementById('stamps-container'); 
-      cont.innerHTML = '';
-      
+      let stampsHtml = '';
       for (let i = 1; i <= META; i++) {
         const isFilled = i <= pts;
         const isFree = i === META; 
@@ -1093,8 +1244,9 @@
         let clases = 'stamp-spot';
         if (isFree) clases += ' free';
         if (isFilled) clases += ' filled';
-        cont.innerHTML += `<div class="${clases}" style="animation-delay: ${delay}s"><svg viewBox="0 0 24 24" width="22" height="22" fill="white" style="animation-delay: ${delay}s"><path d="M12 21.5c-3.3 0-6-2.6-6-5.8 0-3.3 3.8-9.1 5.2-11.2.3-.5 1.1-.5 1.5 0 1.4 2 5.3 7.9 5.3 11.2 0 3.2-2.7 5.8-6 5.8z"/></svg></div>`;
+        stampsHtml += `<div class="${clases}" style="animation-delay: ${delay}s"><svg viewBox="0 0 24 24" width="22" height="22" fill="white" style="animation-delay: ${delay}s"><path d="M12 21.5c-3.3 0-6-2.6-6-5.8 0-3.3 3.8-9.1 5.2-11.2.3-.5 1.1-.5 1.5 0 1.4 2 5.3 7.9 5.3 11.2 0 3.2-2.7 5.8-6 5.8z"/></svg></div>`;
       }
+      cont.innerHTML = stampsHtml;
 
       const cumple = usuarioActual.cumpleanos;
       const bdayMsg = document.getElementById('birthday-msg');
@@ -1117,82 +1269,184 @@
       }
     }
 
-    async function pedirPremioRapido(tipo) {
-      // === BLOQUEO: Sin GPS no se puede reclamar premio ===
+    let accionConfirmacion = null;
+
+    function mostrarConfirmacion({ titulo, mensaje, textoOk, colorOk, onConfirm }) {
+      document.getElementById('confirm-titulo').innerText = titulo;
+      document.getElementById('confirm-mensaje').innerText = mensaje;
+      const btnOk = document.getElementById('confirm-btn-ok');
+      btnOk.innerText = textoOk || 'Confirmar';
+      btnOk.style.background = colorOk || 'var(--tint)';
+      btnOk.disabled = false;
+      accionConfirmacion = onConfirm;
+      btnOk.onclick = async () => {
+        if (!accionConfirmacion) return;
+        btnOk.disabled = true;
+        try {
+          await accionConfirmacion();
+        } finally {
+          cerrarConfirmacion();
+        }
+      };
+      document.getElementById('modal-confirmacion').classList.add('visible');
+    }
+
+    function cerrarConfirmacion() {
+      document.getElementById('modal-confirmacion').classList.remove('visible');
+      accionConfirmacion = null;
+    }
+
+    function abrirPrivacidad() {
+      document.getElementById('modal-privacidad').classList.add('visible');
+    }
+
+    function cerrarPrivacidad() {
+      document.getElementById('modal-privacidad').classList.remove('visible');
+    }
+
+    function pedirPremioRapido(tipo) {
       if (requiereGPS()) return;
 
-      if(!confirm('¿Deseas reclamar tu premio ahora? El repartidor irá a tu ubicación.')) return;
-      
-      let m = 0, s = 0, totalPago = 0;
-      let detalles = [];
-      
-      if(tipo === 'mineral') { 
-        m = 1; 
-        totalPago = 0; 
-      }
-      if(tipo === 'saborizada') { 
-        s = 1; 
-        totalPago = (pSab / 2); 
-        detalles = ["Sabor a elección (indicar al repartidor)"];
-      }
-      
-      const { error } = await db.from('pedidos').insert({ 
-        id: generarUUID(), 
-        cliente_id: usuarioActual.id, 
-        items: { mineral: m, saborizada: s, detalles_sabores: detalles, es_premio: true }, 
-        monto_total: totalPago, 
-        estado: 'pendiente' 
+      mostrarConfirmacion({
+        titulo: 'Reclamar Premio 🎁',
+        mensaje: '¿Deseas reclamar tu premio ahora? El repartidor irá a tu ubicación.',
+        textoOk: 'Sí, reclamar premio',
+        colorOk: 'var(--gold)',
+        onConfirm: async () => {
+          let m = 0, s = 0, totalPago = 0;
+          let detalles = [];
+
+          if (tipo === 'mineral') {
+            m = 1;
+            totalPago = 0;
+          }
+          if (tipo === 'saborizada') {
+            s = 1;
+            totalPago = (pSab / 2);
+            detalles = ["Sabor a elección (indicar al repartidor)"];
+          }
+
+          const { error } = await db.from('pedidos').insert({
+            id: generarUUID(),
+            cliente_id: usuarioActual.id,
+            items: { mineral: m, saborizada: s, detalles_sabores: detalles, es_premio: true },
+            monto_total: totalPago,
+            estado: 'pendiente'
+          });
+
+          if (error) {
+            showToast("No se pudo solicitar el premio. Intenta de nuevo.", true);
+            return;
+          }
+
+          enviarWhatsAppAdmin({
+            mineral: m,
+            saborizada: s,
+            sabores: detalles,
+            total: totalPago,
+            esPremio: true
+          });
+
+          showToast("¡Premio solicitado! El repartidor va en camino 🎁");
+          chequearPedidoActivo();
+        }
       });
-      
-      if (!error) { 
-        // 📲 Abrir WhatsApp del admin con el resumen del premio
-        enviarWhatsAppAdmin({
-          mineral: m,
-          saborizada: s,
-          sabores: detalles,
-          total: totalPago,
-          esPremio: true
-        });
-        
-        showToast("¡Premio solicitado! El repartidor va en camino 🎁"); 
-        chequearPedidoActivo(); 
-      }
     }
 
     async function actualizarPerfil() {
-      const n = document.getElementById('perfil-nombre').value;
-      const d = document.getElementById('perfil-direccion').value;
+      const n = document.getElementById('perfil-nombre').value.trim();
+      const d = document.getElementById('perfil-direccion').value.trim();
       const cumple = document.getElementById('perfil-cumpleanos').value;
-      await db.from('clientes').update({ nombre: n, direccion: d, cumpleanos: cumple || null }).eq('id', usuarioActual.id);
-      usuarioActual.nombre = n; usuarioActual.direccion = d; usuarioActual.cumpleanos = cumple;
-      guardarLocal(usuarioActual);
-      document.getElementById('resumen-direccion').innerText = d;
-      // Re-verificar gate por si el usuario borró el GPS manualmente
-      verificarGPSGate();
-      showToast("Datos guardados con éxito");
+      if (!n) return showToast("El nombre no puede estar vacío", true);
+      try {
+        const { error } = await db.from('clientes').update({ nombre: n, direccion: d, cumpleanos: cumple || null }).eq('id', usuarioActual.id);
+        if (error) throw error;
+        usuarioActual.nombre = n; usuarioActual.direccion = d; usuarioActual.cumpleanos = cumple;
+        guardarLocal(usuarioActual);
+        document.getElementById('resumen-direccion').innerText = d || "Sin dirección asignada.";
+        verificarGPSGate();
+        showToast("Datos guardados con éxito");
+      } catch (e) {
+        showToast("No se pudieron guardar los cambios", true);
+      }
+    }
+
+    function solicitarEliminarCuenta() {
+      mostrarConfirmacion({
+        titulo: 'Eliminar mi cuenta',
+        mensaje: 'Se eliminarán tus datos personales, dirección y notificaciones de Agua Light. Esta acción no se puede deshacer.',
+        textoOk: 'Eliminar definitivamente',
+        colorOk: '#FF3B30',
+        onConfirm: eliminarCuenta
+      });
+    }
+
+    async function eliminarCuenta() {
+      if (!usuarioActual?.id) return;
+      const uid = usuarioActual.id;
+      try {
+        await db.from('dispositivos').delete().eq('user_id', uid);
+        await db.from('pedidos').delete().eq('cliente_id', uid);
+        const { error: delErr } = await db.from('clientes').delete().eq('id', uid);
+        if (delErr) {
+          // Si existen ventas históricas con clave foránea, anonimizamos los datos personales
+          await db.from('clientes').update({
+            nombre: 'Cuenta eliminada',
+            telefono: 'del_' + Date.now(),
+            direccion: '',
+            cumpleanos: null
+          }).eq('id', uid);
+        }
+      } catch (e) {
+        console.error("Error al eliminar cuenta:", e);
+      }
+      localStorage.clear();
+      window.location.reload();
     }
 
     function cerrarSesion() { localStorage.clear(); window.location.reload(); }
-    function showToast(m, err=false) { const t = document.getElementById('toast'); document.getElementById('toast-msg').innerText = m; t.style.display='flex'; setTimeout(()=>t.style.display='none', 3000); }
+
+    let toastTimer = null;
+    function showToast(m, err=false) {
+      const t = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-msg').innerText = m;
+      if (icon) {
+        if (err) {
+          icon.setAttribute('stroke', '#FF453A');
+          icon.innerHTML = '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>';
+        } else {
+          icon.setAttribute('stroke', 'var(--green)');
+          icon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+        }
+      }
+      t.style.display='flex';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>t.style.display='none', 3200);
+    }
 
     async function registrarPushCliente() {
-      if (typeof Capacitor === 'undefined' || !Capacitor.Plugins.PushNotifications) return; 
-      const PushNotifications = Capacitor.Plugins.PushNotifications;
-      let permStatus = await PushNotifications.checkPermissions();
-      if (permStatus.receive === 'prompt') permStatus = await PushNotifications.requestPermissions();
-      if (permStatus.receive !== 'granted') return; 
-      await PushNotifications.register();
-      PushNotifications.addListener('registration', async (token) => {
-        if (usuarioActual && usuarioActual.id) {
-          await db.from('dispositivos').upsert({ 
-            user_id: usuarioActual.id, fcm_token: token.value, plataforma: 'android', updated_at: new Date().toISOString() 
-          }, { onConflict: 'user_id' });
-        }
-      });
-      PushNotifications.addListener('pushNotificationReceived', (notif) => { 
-        showToast(notif.title || 'Nueva notificación'); 
-        chequearPedidoActivo(); 
-      });
+      try {
+        if (typeof Capacitor === 'undefined' || !Capacitor.Plugins?.PushNotifications) return; 
+        const PushNotifications = Capacitor.Plugins.PushNotifications;
+        let permStatus = await PushNotifications.checkPermissions();
+        if (permStatus.receive === 'prompt') permStatus = await PushNotifications.requestPermissions();
+        if (permStatus.receive !== 'granted') return; 
+        await PushNotifications.register();
+        PushNotifications.addListener('registration', async (token) => {
+          if (usuarioActual && usuarioActual.id) {
+            await db.from('dispositivos').upsert({ 
+              user_id: usuarioActual.id, fcm_token: token.value, plataforma: 'android', updated_at: new Date().toISOString() 
+            }, { onConflict: 'user_id' });
+          }
+        });
+        PushNotifications.addListener('pushNotificationReceived', (notif) => { 
+          showToast(notif.title || 'Nueva notificación'); 
+          chequearPedidoActivo(); 
+        });
+      } catch (e) {
+        console.log("Push no disponible:", e);
+      }
     }
 
     document.addEventListener('DOMContentLoaded', checkAuth);

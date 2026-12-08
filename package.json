@@ -1,19 +1,19 @@
 {
   "name": "aguabol-centro",
-  "version": "1.0.0",
-  "description": "AguaBol Centro de Operaciones",
-  "main": "index.html",
+  "version": "2.1.0",
+  "description": "Agua Light Cliente - App Oficial",
+  "main": "www/index.html",
   "scripts": {
     "build": "echo 'Sin build necesario'"
   },
   "dependencies": {
-    "@capacitor/android": "^6.0.0",
-    "@capacitor/core": "^6.0.0",
-    "@capacitor/cli": "^6.0.0",
-    "@capacitor/geolocation": "^6.0.0",
-    "@capacitor/local-notifications": "^6.0.0",
-    "@capacitor/push-notifications": "^6.0.0"
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/geolocation": "^8.0.0",
+    "@capacitor/local-notifications": "^8.0.0",
+    "@capacitor/push-notifications": "^8.0.0"
   },
-  "author": "TuNombre",
+  "author": "Agua Light",
   "license": "MIT"
 }

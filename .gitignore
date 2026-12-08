@@ -1,0 +1,12 @@
+node_modules/
+android/
+ios/
+dist/
+keystore-privado/
+*KEYSTORE*.txt
+*.apk
+*.aab
+*.keystore
+*.jks
+.DS_Store
+Thumbs.db

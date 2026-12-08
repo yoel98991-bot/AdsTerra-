@@ -1,7 +1,10 @@
 {
   "appId": "com.aguabol.cliente",
-  "appName": "Agua Light ",
+  "appName": "Agua Light",
   "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
   "plugins": {
     "PushNotifications": {
       "presentationOptions": ["badge", "sound", "alert"]

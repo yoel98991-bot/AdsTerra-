@@ -1,7 +1,5 @@
-name: Build Android APK
+name: Build Android APK (Debug Manual)
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:

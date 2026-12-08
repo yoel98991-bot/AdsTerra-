@@ -1,4 +1,5 @@
-name: Build Cliente APK
+name: Build Cliente Play Store (AAB + APK)
+
 on:
   push:
     branches: [ main ]
@@ -9,50 +10,113 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
-      - run: npm install
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
 
-      - name: Usar cliente.html como punto de entrada
-        run: cp www/cliente.html www/index.html
+      - name: Instalar dependencias
+        run: npm install
 
-      - name: Usar capacitor.cliente.config.json
-        run: cp capacitor.cliente.config.json capacitor.config.json
-
-      - run: npx cap add android
-      
-      - name: Generar Íconos
+      - name: Preparar archivos de la App Cliente
         run: |
-          npm install @capacitor/assets --save-dev
-          npx @capacitor/assets generate --android
+          cp www/cliente.html www/index.html
+          rm -f www/chofer.html
+          cp capacitor.cliente.config.json capacitor.config.json
 
-      - run: cp google-services-cliente.json android/app/google-services.json
+      - name: Agregar plataforma Android
+        run: npx cap add android
 
-      - run: npx cap sync
+      - name: Generar Íconos Adaptativos
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#0ea5e9'
 
-      - name: Añadir permisos de Android
+      - name: Copiar google-services-cliente.json
+        run: cp google-services-cliente.json android/app/google-services.json
+
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+
+      - name: Configurar permisos Play Store en AndroidManifest.xml
         run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>|g' $MANIFEST
+          node -e '
+            const fs = require("fs");
+            const path = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(path, "utf8");
+            const entries = [
+              "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />",
+              "<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />",
+              "<uses-feature android:name=\"android.hardware.location.gps\" android:required=\"false\" />",
+              "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />"
+            ];
+            const missing = entries.filter(line => {
+              const nameMatch = line.match(/android:name="([^"]+)"/);
+              return nameMatch && !xml.includes(nameMatch[1]);
+            });
+            if (missing.length > 0) {
+              xml = xml.replace("</manifest>", "    " + missing.join("\n    ") + "\n</manifest>");
+              fs.writeFileSync(path, xml, "utf8");
+            }
+          '
 
-      # --- CORRECCIÓN: Uso de ruta absoluta para que Gradle no se pierda ---
-      - name: Decodificar Llave de Producción
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ github.workspace }}/agualight.keystore
+      - name: Configurar versionCode, versionName y optimización Release
+        env:
+          RUN_NUM: ${{ github.run_number }}
+          VERSION_OFFSET: ${{ vars.VERSION_CODE_OFFSET || '0' }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const versionCode = parseInt(process.env.VERSION_OFFSET || "0", 10) + parseInt(process.env.RUN_NUM || "1", 10);
+            const versionName = pkg.version || "1.0.0";
 
-      - name: Compilar APK Oficial Firmado (Release)
+            const gradlePath = "android/app/build.gradle";
+            let gradle = fs.readFileSync(gradlePath, "utf8");
+            gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
+            gradle = gradle.replace(/versionName\s+"[^"]*"/, `versionName "${versionName}"`);
+            gradle = gradle.replace(/minifyEnabled\s+false/, "minifyEnabled true\n            shrinkResources true");
+            fs.writeFileSync(gradlePath, gradle, "utf8");
+
+            console.log(`Configurado versionCode=${versionCode}, versionName=${versionName}`);
+          '
+
+      - name: Decodificar Llave de Producción (Keystore)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "❌ ERROR: Faltan secretos de firma en GitHub (Settings -> Secrets and variables -> Actions)."
+            echo "Debes configurar: KEYSTORE_BASE64, KEYSTORE_PASSWORD y KEY_ALIAS."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/agualight.keystore"
+
+      - name: Compilar AAB (Play Store) y APK (Pruebas) Firmados
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease \
-            -Pandroid.injected.signing.store.file=${{ github.workspace }}/agualight.keystore \
-            -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
-            -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
-            -Pandroid.injected.signing.key.password=${{ secrets.KEYSTORE_PASSWORD }}
-      # --------------------------------------------------------------------
+          ./gradlew bundleRelease assembleRelease \
+            -Pandroid.injected.signing.store.file="${{ github.workspace }}/agualight.keystore" \
+            -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
+            -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
+            -Pandroid.injected.signing.key.password="${{ secrets.KEYSTORE_PASSWORD }}"
 
-      - uses: actions/upload-artifact@v4
+      - name: Preparar artefactos finales
+        run: |
+          mkdir -p release-outputs
+          cp android/app/build/outputs/bundle/release/app-release.aab release-outputs/AguaLight-PlayStore.aab
+          cp android/app/build/outputs/apk/release/app-release.apk release-outputs/AguaLight-Pruebas.apk
+          ls -lh release-outputs
+
+      - name: Subir AAB y APK
+        uses: actions/upload-artifact@v4
         with:
-          name: Aguabol-Cliente-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: Aguabol-Cliente-Release
+          path: release-outputs/
+          if-no-files-found: error
