@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -89,13 +89,25 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_OUT: ${{ github.workspace }}/agualight.keystore
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
             echo "❌ ERROR: Faltan secretos de firma en GitHub (Settings -> Secrets and variables -> Actions)."
             echo "Debes configurar: KEYSTORE_BASE64, KEYSTORE_PASSWORD y KEY_ALIAS."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/agualight.keystore"
+          node -e '
+            const fs = require("fs");
+            const raw = (process.env.KEYSTORE_BASE64 || "").replace(/^\uFEFF/, "").replace(/\s+/g, "");
+            const buf = Buffer.from(raw, "base64");
+            if (!buf.length) {
+              console.error("❌ ERROR: KEYSTORE_BASE64 está vacío o tiene formato inválido.");
+              process.exit(1);
+            }
+            fs.writeFileSync(process.env.KS_OUT, buf);
+            console.log(`Keystore decodificado: ${buf.length} bytes`);
+          '
+          keytool -list -keystore "$KS_OUT" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" >/dev/null
 
       - name: Compilar AAB (Play Store) y APK (Pruebas) Firmados
         run: |

@@ -172,8 +172,12 @@ gh secret set KEY_ALIAS --repo "%REPO%" --body "%KEY_ALIAS%"
 if errorlevel 1 goto :secret_err
 gh secret set KEYSTORE_PASSWORD --repo "%REPO%" --body "%KS_PASS%"
 if errorlevel 1 goto :secret_err
-powershell -NoProfile -Command "[Convert]::ToBase64String([IO.File]::ReadAllBytes($env:PS_KS_FILE)) | gh secret set KEYSTORE_BASE64 --repo $env:REPO"
-if errorlevel 1 goto :secret_err
+set "TEMP_B64=%TEMP%\agualight_ks_b64.txt"
+powershell -NoProfile -Command "[IO.File]::WriteAllText($env:TEMP_B64, [Convert]::ToBase64String([IO.File]::ReadAllBytes($env:PS_KS_FILE)), [Text.Encoding]::ASCII)"
+gh secret set KEYSTORE_BASE64 --repo "%REPO%" < "%TEMP_B64%"
+set "SEC_ERR=%ERRORLEVEL%"
+del /f /q "%TEMP_B64%" >nul 2>&1
+if not "%SEC_ERR%"=="0" goto :secret_err
 echo.
 echo Secretos guardados correctamente en %REPO%!
 goto :done
