@@ -1,5 +1,5 @@
 {
-  "appId": "com.aguabol.cliente",
+  "appId": "com.agualight.clientes",
   "appName": "Agua Light",
   "webDir": "www",
   "android": {
@@ -7,7 +7,11 @@
   },
   "plugins": {
     "PushNotifications": {
-      "presentationOptions": ["badge", "sound", "alert"]
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
   }
 }
